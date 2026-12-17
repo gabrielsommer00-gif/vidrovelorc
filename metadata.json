@@ -1,0 +1,6 @@
+{
+  "name": "Vidrovel — Gestão Comercial e Orçamentos",
+  "description": "Sistema comercial e de orçamentos da Vidrovel Comércio de Peças e Serviços — vidros automotivos, peças, acessórios e serviços.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

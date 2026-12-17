@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Institutional and commercial default configuration for Vidrovel.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 140 },
+        "segment": { "type": "string", "maxLength": 200 },
+        "cnpj": { "type": "string", "maxLength": 32 },
+        "cnpjDigits": { "type": "string", "maxLength": 18 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "secondaryPhone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "website": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 160 },
+        "hours": { "type": "string", "maxLength": 200 },
+        "logoDataUrl": { "type": "string", "maxLength": 120000 },
+        "defaultPaymentMethods": { "type": "string", "maxLength": 500 },
+        "defaultInstallationTerms": { "type": "string", "maxLength": 1000 },
+        "defaultWarranty": { "type": "string", "maxLength": 1000 },
+        "defaultExecutionTime": { "type": "string", "maxLength": 300 },
+        "defaultCommercialText": { "type": "string", "maxLength": 2000 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "segment", "address", "phone", "website", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "CommercialTemplate": {
+      "title": "CommercialTemplate",
+      "description": "Reusable commercial condition template for Vidrovel quotes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "executionTime": { "type": "string", "maxLength": 200 },
+        "stockAvailability": { "type": "string", "maxLength": 200 },
+        "warranty": { "type": "string", "maxLength": 500 },
+        "paymentMethods": { "type": "string", "maxLength": 400 },
+        "installments": { "type": "string", "maxLength": 200 },
+        "validityDays": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "specialConditions": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "executionTime", "warranty", "paymentMethods", "validityDays", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Specialized product and service category for Vidrovel.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "group": { "type": "string", "enum": ["vidros", "pecas", "servicos"] },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "group", "sortOrder", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "VehicleBrandCatalog": {
+      "title": "VehicleBrandCatalog",
+      "description": "Automotive brand and dynamic model list for smart vehicle selection.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "models": { "type": "array", "items": { "type": "string", "maxLength": 100 } },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "models", "sortOrder", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Vehicle catalog entry for product application mapping.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 100 },
+        "yearStart": { "type": "number" },
+        "yearEnd": { "type": "number" },
+        "generation": { "type": "string", "maxLength": 80 },
+        "version": { "type": "string", "maxLength": 100 },
+        "engine": { "type": "string", "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brand", "model", "yearStart", "yearEnd", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Automotive glass, mirror, part, or accessory product.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 180 },
+        "internalCode": { "type": "string", "maxLength": 60 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 120 },
+        "categoryGroup": { "type": "string", "enum": ["vidros", "pecas", "servicos"] },
+        "brand": { "type": "string", "maxLength": 100 },
+        "manufacturer": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "condition": { "type": "string", "enum": ["novo", "usado", "recondicionado"] },
+        "partType": { "type": "string", "enum": ["original", "paralelo", "outro"] },
+        "side": { "type": "string", "enum": ["direito", "esquerdo", "nao_aplicavel"] },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "availability": { "type": "string", "enum": ["disponivel", "sob_encomenda", "indisponivel"] },
+        "internalNotes": { "type": "string", "maxLength": 1000 },
+        "glassSpecs": { "type": "object" },
+        "mirrorSpecs": { "type": "object" },
+        "windowMachineSpecs": { "type": "object" },
+        "lightingSpecs": { "type": "object" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "internalCode", "categoryId", "categoryName", "categoryGroup", "condition", "partType", "costPrice", "salePrice", "availability", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ProductApplication": {
+      "title": "ProductApplication",
+      "description": "Compatibility link between a product and a vehicle.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 180 },
+        "productCode": { "type": "string", "maxLength": 60 },
+        "vehicleLabel": { "type": "string", "maxLength": 220 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "vehicleId", "productName", "vehicleLabel", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Installation, chassis engraving, or repair service.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "code": { "type": "string", "maxLength": 60 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 800 },
+        "basePrice": { "type": "number" },
+        "includedInProductDefault": { "type": "boolean" },
+        "estimatedDuration": { "type": "string", "maxLength": 80 },
+        "warrantyText": { "type": "string", "maxLength": 300 },
+        "relatedCategoryIds": { "type": "array", "items": { "type": "string", "maxLength": 128 } },
+        "allowStandalone": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "internalNotes": { "type": "string", "maxLength": 800 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "categoryId", "categoryName", "basePrice", "includedInProductDefault", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Vidrovel customer record (PII restricted to active staff).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "document": { "type": "string", "maxLength": 32 },
+        "documentDigits": { "type": "string", "maxLength": 18 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "city": { "type": "string", "maxLength": 100 },
+        "vehicleBrand": { "type": "string", "maxLength": 80 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "vehicleYear": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Commercial quote with preserved snapshots and commercial terms.",
+      "type": "object",
+      "properties": {
+        "quoteNumber": { "type": "string", "maxLength": 40 },
+        "version": { "type": "number" },
+        "parentQuoteId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["rascunho", "enviado", "aguardando_aprovacao", "aprovado", "recusado", "expirado", "cancelado"] },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 160 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "clientWhatsapp": { "type": "string", "maxLength": 40 },
+        "clientDocument": { "type": "string", "maxLength": 32 },
+        "clientDocumentDigits": { "type": "string", "maxLength": 18 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "vehicleBrand": { "type": "string", "maxLength": 80 },
+        "vehicleModel": { "type": "string", "maxLength": 100 },
+        "vehicleYear": { "type": "string", "maxLength": 30 },
+        "vehicleVersion": { "type": "string", "maxLength": 100 },
+        "vehiclePlate": { "type": "string", "maxLength": 20 },
+        "selectedAlternative": { "type": "string", "enum": ["unica", "A", "B"] },
+        "discountAmount": { "type": "number" },
+        "subtotalPrincipal": { "type": "number" },
+        "subtotalOptionA": { "type": "number" },
+        "subtotalOptionB": { "type": "number" },
+        "subtotalServices": { "type": "number" },
+        "subtotalOptionals": { "type": "number" },
+        "totalPrincipal": { "type": "number" },
+        "executionTime": { "type": "string", "maxLength": 200 },
+        "stockAvailability": { "type": "string", "maxLength": 200 },
+        "warranty": { "type": "string", "maxLength": 500 },
+        "paymentMethods": { "type": "string", "maxLength": 400 },
+        "installments": { "type": "string", "maxLength": 200 },
+        "validityDays": { "type": "number" },
+        "validUntil": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "specialConditions": { "type": "string", "maxLength": 1000 },
+        "responsibleUid": { "type": "string", "maxLength": 128 },
+        "responsibleName": { "type": "string", "maxLength": 120 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["quoteNumber", "version", "status", "clientId", "clientName", "vehicleBrand", "vehicleModel", "selectedAlternative", "discountAmount", "subtotalPrincipal", "subtotalOptionA", "subtotalOptionB", "subtotalServices", "subtotalOptionals", "totalPrincipal", "responsibleUid", "responsibleName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "QuoteItem": {
+      "title": "QuoteItem",
+      "description": "Line item belonging to a quote (product, alternative A/B, optional, or service).",
+      "type": "object",
+      "properties": {
+        "quoteId": { "type": "string", "maxLength": 128 },
+        "itemKind": { "type": "string", "enum": ["produto", "servico", "opcional"] },
+        "alternativeGroup": { "type": "string", "enum": ["principal", "A", "B", "opcional"] },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 800 },
+        "brand": { "type": "string", "maxLength": 100 },
+        "partType": { "type": "string", "enum": ["original", "paralelo", "outro", "servico"] },
+        "condition": { "type": "string", "enum": ["novo", "usado", "recondicionado", "servico"] },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "includedInProductPrice": { "type": "boolean" },
+        "selectedByClient": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["quoteId", "itemKind", "alternativeGroup", "name", "quantity", "unitPrice", "totalPrice", "includedInProductPrice", "selectedByClient", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "QuoteHistory": {
+      "title": "QuoteHistory",
+      "description": "Audit trail entry for a quote.",
+      "type": "object",
+      "properties": {
+        "quoteId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 60 },
+        "fromStatus": { "type": "string", "maxLength": 40 },
+        "toStatus": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["quoteId", "action", "summary", "actorUid", "actorName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Company profile and commercial defaults for Vidrovel."
+    },
+    "/commercial_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/CommercialTemplate" },
+      "description": "Reusable commercial condition templates."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product and service categories."
+    },
+    "/vehicle_brands/{brandId}": {
+      "schema": { "$ref": "#/entities/VehicleBrandCatalog" },
+      "description": "Automotive brands and dynamic models catalog."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Vehicle catalog."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Automotive glass, mirrors, parts, and accessories."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ProductApplication" },
+      "description": "Vehicle-to-product compatibility applications."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Installation and repair services."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Customer directory."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "Commercial quotes."
+    },
+    "/quotes/{quoteId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/QuoteItem" },
+      "description": "Items belonging to a quote."
+    },
+    "/quotes/{quoteId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/QuoteHistory" },
+      "description": "Immutable audit log for quote changes."
+    }
+  }
+}

@@ -1,0 +1,634 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Primitives & Operator Validation
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOperator(id) {
+      return id in ['caroline-oliveira', 'natalia-de-jesus'];
+    }
+
+    function isBoundedListQuery(maxLimit) {
+      return request.query.limit is int && request.query.limit > 0 && request.query.limit <= maxLimit;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNumericDoc(data, field) {
+      return !(field in data) || (
+        data[field] is string
+        && data[field].size() <= 18
+        && (data[field] == '' || data[field].matches('^[0-9]{11,14}$'))
+      );
+    }
+
+    // =========================================================================
+    // Validation Blueprints
+    // =========================================================================
+    function isValidCompanySettings(data) {
+      return data.keys().hasAll(['name', 'segment', 'address', 'phone', 'website', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name', 'segment', 'cnpj', 'cnpjDigits', 'address', 'phone', 'secondaryPhone', 'whatsapp',
+          'website', 'email', 'hours', 'logoDataUrl', 'defaultPaymentMethods',
+          'defaultInstallationTerms', 'defaultWarranty', 'defaultExecutionTime',
+          'defaultCommercialText', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.segment is string && data.segment.size() >= 2 && data.segment.size() <= 200
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 300
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.website is string && data.website.size() <= 200
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'cnpj', 32)
+        && isOptNumericDoc(data, 'cnpjDigits')
+        && isOptString(data, 'secondaryPhone', 40)
+        && isOptString(data, 'whatsapp', 40)
+        && isOptString(data, 'email', 160)
+        && isOptString(data, 'hours', 200)
+        && isOptString(data, 'logoDataUrl', 120000)
+        && isOptString(data, 'defaultPaymentMethods', 500)
+        && isOptString(data, 'defaultInstallationTerms', 1000)
+        && isOptString(data, 'defaultWarranty', 1000)
+        && isOptString(data, 'defaultExecutionTime', 300)
+        && isOptString(data, 'defaultCommercialText', 2000);
+    }
+
+    function isValidCommercialTemplate(data) {
+      return data.keys().hasAll(['name', 'executionTime', 'warranty', 'paymentMethods', 'validityDays', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name', 'executionTime', 'stockAvailability', 'warranty', 'paymentMethods',
+          'installments', 'validityDays', 'notes', 'specialConditions',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.executionTime is string && data.executionTime.size() <= 200
+        && data.warranty is string && data.warranty.size() <= 500
+        && data.paymentMethods is string && data.paymentMethods.size() <= 400
+        && data.validityDays is number && data.validityDays >= 1 && data.validityDays <= 365
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'stockAvailability', 200)
+        && isOptString(data, 'installments', 200)
+        && isOptString(data, 'notes', 1000)
+        && isOptString(data, 'specialConditions', 1000);
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'group', 'sortOrder', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'group', 'description', 'sortOrder', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.group in ['vidros', 'pecas', 'servicos']
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'description', 300);
+    }
+
+    function isValidVehicleBrand(data) {
+      return data.keys().hasAll(['name', 'models', 'sortOrder', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'models', 'sortOrder', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.models is list
+        && data.models.size() <= 200
+        && (data.models.size() == 0 || (data.models[0] is string && data.models[0].size() >= 1 && data.models[0].size() <= 100))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll(['brand', 'model', 'yearStart', 'yearEnd', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['brand', 'model', 'yearStart', 'yearEnd', 'generation', 'version', 'engine', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 100
+        && data.yearStart is number && data.yearStart >= 1950 && data.yearStart <= 2100
+        && data.yearEnd is number && data.yearEnd >= data.yearStart && data.yearEnd <= 2100
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'generation', 80)
+        && isOptString(data, 'version', 100)
+        && isOptString(data, 'engine', 80);
+    }
+
+    function isValidGlassSpecs(specs) {
+      return specs is map
+        && specs.keys().hasOnly(['glassType', 'position', 'color', 'gradient', 'hasLogo', 'hasSensor', 'hasAntenna', 'hasBracket', 'partCode'])
+        && isOptString(specs, 'glassType', 60)
+        && isOptString(specs, 'position', 60)
+        && isOptString(specs, 'color', 40)
+        && isOptString(specs, 'gradient', 40)
+        && (!('hasLogo' in specs) || specs.hasLogo is bool)
+        && (!('hasSensor' in specs) || specs.hasSensor is bool)
+        && (!('hasAntenna' in specs) || specs.hasAntenna is bool)
+        && (!('hasBracket' in specs) || specs.hasBracket is bool)
+        && isOptString(specs, 'partCode', 60);
+    }
+
+    function isValidMirrorSpecs(specs) {
+      return specs is map
+        && specs.keys().hasOnly(['side', 'operation', 'hasTurnSignal', 'hasDefroster', 'wireCount', 'originalCode'])
+        && isOptString(specs, 'side', 30)
+        && isOptString(specs, 'operation', 30)
+        && (!('hasTurnSignal' in specs) || specs.hasTurnSignal is bool)
+        && (!('hasDefroster' in specs) || specs.hasDefroster is bool)
+        && (!('wireCount' in specs) || specs.wireCount == null || (specs.wireCount is number && specs.wireCount >= 0 && specs.wireCount <= 50))
+        && isOptString(specs, 'originalCode', 60);
+    }
+
+    function isValidWindowMachineSpecs(specs) {
+      return specs is map
+        && specs.keys().hasOnly(['operation', 'position', 'hasMotor', 'partCode'])
+        && isOptString(specs, 'operation', 30)
+        && isOptString(specs, 'position', 60)
+        && (!('hasMotor' in specs) || specs.hasMotor is bool)
+        && isOptString(specs, 'partCode', 60);
+    }
+
+    function isValidLightingSpecs(specs) {
+      return specs is map
+        && specs.keys().hasOnly(['position', 'lightingType', 'hasAdditionalComponents', 'additionalComponentsNotes', 'partCode'])
+        && isOptString(specs, 'position', 40)
+        && isOptString(specs, 'lightingType', 40)
+        && (!('hasAdditionalComponents' in specs) || specs.hasAdditionalComponents is bool)
+        && isOptString(specs, 'additionalComponentsNotes', 200)
+        && isOptString(specs, 'partCode', 60);
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'internalCode', 'categoryId', 'categoryName', 'categoryGroup',
+          'condition', 'partType', 'costPrice', 'salePrice', 'availability',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'internalCode', 'categoryId', 'categoryName', 'categoryGroup',
+          'brand', 'manufacturer', 'description', 'condition', 'partType', 'side',
+          'costPrice', 'salePrice', 'stockQty', 'availability', 'internalNotes',
+          'glassSpecs', 'mirrorSpecs', 'windowMachineSpecs', 'lightingSpecs',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.internalCode is string && data.internalCode.size() >= 1 && data.internalCode.size() <= 60
+        && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 120
+        && data.categoryGroup in ['vidros', 'pecas', 'servicos']
+        && data.condition in ['novo', 'usado', 'recondicionado']
+        && data.partType in ['original', 'paralelo', 'outro']
+        && (!('side' in data) || data.side in ['direito', 'esquerdo', 'nao_aplicavel'])
+        && data.costPrice is number && data.costPrice >= 0 && data.costPrice <= 10000000
+        && data.salePrice is number && data.salePrice >= 0 && data.salePrice <= 10000000
+        && data.availability in ['disponivel', 'sob_encomenda', 'indisponivel']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'brand', 100)
+        && isOptString(data, 'manufacturer', 100)
+        && isOptString(data, 'description', 1000)
+        && isOptString(data, 'internalNotes', 1000)
+        && (!('stockQty' in data) || data.stockQty == null || (data.stockQty is number && data.stockQty >= 0 && data.stockQty <= 1000000))
+        && (!('glassSpecs' in data) || data.glassSpecs == null || isValidGlassSpecs(data.glassSpecs))
+        && (!('mirrorSpecs' in data) || data.mirrorSpecs == null || isValidMirrorSpecs(data.mirrorSpecs))
+        && (!('windowMachineSpecs' in data) || data.windowMachineSpecs == null || isValidWindowMachineSpecs(data.windowMachineSpecs))
+        && (!('lightingSpecs' in data) || data.lightingSpecs == null || isValidLightingSpecs(data.lightingSpecs));
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll(['productId', 'vehicleId', 'productName', 'vehicleLabel', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'vehicleId', 'productName', 'productCode', 'vehicleLabel', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.productId)
+        && isValidId(data.vehicleId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 180
+        && data.vehicleLabel is string && data.vehicleLabel.size() >= 1 && data.vehicleLabel.size() <= 220
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'productCode', 60)
+        && isOptString(data, 'notes', 300);
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['name', 'code', 'categoryId', 'categoryName', 'basePrice', 'includedInProductDefault', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name', 'code', 'categoryId', 'categoryName', 'description', 'basePrice',
+          'includedInProductDefault', 'estimatedDuration', 'warrantyText',
+          'relatedCategoryIds', 'allowStandalone', 'active', 'internalNotes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 60
+        && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 120
+        && data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 10000000
+        && data.includedInProductDefault is bool
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'description', 800)
+        && isOptString(data, 'estimatedDuration', 80)
+        && isOptString(data, 'warrantyText', 300)
+        && (!('allowStandalone' in data) || data.allowStandalone is bool)
+        && (!('relatedCategoryIds' in data) || (
+          data.relatedCategoryIds is list
+          && data.relatedCategoryIds.size() <= 20
+          && (data.relatedCategoryIds.size() == 0 || isValidId(data.relatedCategoryIds[0]))
+        ))
+        && isOptString(data, 'internalNotes', 800);
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['name', 'phone', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'document', 'documentDigits', 'phone', 'whatsapp', 'email', 'address', 'city', 'vehicleBrand', 'vehicleModel', 'vehicleYear', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'document', 32)
+        && isOptNumericDoc(data, 'documentDigits')
+        && isOptString(data, 'whatsapp', 40)
+        && isOptString(data, 'email', 160)
+        && isOptString(data, 'address', 300)
+        && isOptString(data, 'city', 100)
+        && isOptString(data, 'vehicleBrand', 80)
+        && isOptString(data, 'vehicleModel', 100)
+        && isOptString(data, 'vehicleYear', 30)
+        && isOptString(data, 'notes', 800);
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll([
+          'quoteNumber', 'version', 'status', 'clientId', 'clientName',
+          'vehicleBrand', 'vehicleModel', 'selectedAlternative',
+          'discountAmount', 'subtotalPrincipal', 'subtotalOptionA', 'subtotalOptionB',
+          'subtotalServices', 'subtotalOptionals', 'totalPrincipal',
+          'responsibleUid', 'responsibleName', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'quoteNumber', 'version', 'parentQuoteId', 'status', 'clientId', 'clientName',
+          'clientPhone', 'clientWhatsapp', 'clientDocument', 'clientDocumentDigits', 'clientEmail',
+          'vehicleId', 'vehicleBrand', 'vehicleModel', 'vehicleYear', 'vehicleVersion', 'vehiclePlate',
+          'selectedAlternative', 'discountAmount', 'subtotalPrincipal', 'subtotalOptionA',
+          'subtotalOptionB', 'subtotalServices', 'subtotalOptionals', 'totalPrincipal',
+          'executionTime', 'stockAvailability', 'warranty', 'paymentMethods', 'installments',
+          'validityDays', 'validUntil', 'notes', 'specialConditions',
+          'responsibleUid', 'responsibleName', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.quoteNumber is string && data.quoteNumber.size() >= 1 && data.quoteNumber.size() <= 40
+        && data.version is number && data.version >= 1 && data.version <= 999
+        && data.status in ['rascunho', 'enviado', 'aguardando_aprovacao', 'aprovado', 'recusado', 'expirado', 'cancelado']
+        && isValidId(data.clientId)
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 160
+        && data.vehicleBrand is string && data.vehicleBrand.size() >= 1 && data.vehicleBrand.size() <= 80
+        && data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 100
+        && data.selectedAlternative in ['unica', 'A', 'B']
+        && data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 10000000
+        && data.subtotalPrincipal is number && data.subtotalPrincipal >= 0 && data.subtotalPrincipal <= 10000000
+        && data.subtotalOptionA is number && data.subtotalOptionA >= 0 && data.subtotalOptionA <= 10000000
+        && data.subtotalOptionB is number && data.subtotalOptionB >= 0 && data.subtotalOptionB <= 10000000
+        && data.subtotalServices is number && data.subtotalServices >= 0 && data.subtotalServices <= 10000000
+        && data.subtotalOptionals is number && data.subtotalOptionals >= 0 && data.subtotalOptionals <= 10000000
+        && data.totalPrincipal is number && data.totalPrincipal >= 0 && data.totalPrincipal <= 10000000
+        && isValidId(data.responsibleUid)
+        && data.responsibleName is string && data.responsibleName.size() >= 1 && data.responsibleName.size() <= 120
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'parentQuoteId', 128)
+        && isOptString(data, 'clientPhone', 40)
+        && isOptString(data, 'clientWhatsapp', 40)
+        && isOptString(data, 'clientDocument', 32)
+        && isOptNumericDoc(data, 'clientDocumentDigits')
+        && isOptString(data, 'clientEmail', 160)
+        && isOptString(data, 'vehicleId', 128)
+        && isOptString(data, 'vehicleYear', 30)
+        && isOptString(data, 'vehicleVersion', 100)
+        && isOptString(data, 'vehiclePlate', 20)
+        && isOptString(data, 'executionTime', 200)
+        && isOptString(data, 'stockAvailability', 200)
+        && isOptString(data, 'warranty', 500)
+        && isOptString(data, 'paymentMethods', 400)
+        && isOptString(data, 'installments', 200)
+        && (!('validityDays' in data) || (data.validityDays is number && data.validityDays >= 1 && data.validityDays <= 365))
+        && isOptString(data, 'validUntil', 40)
+        && isOptString(data, 'notes', 1500)
+        && isOptString(data, 'specialConditions', 1000);
+    }
+
+    function isValidQuoteUpdate(data) {
+      return data.quoteNumber is string && data.quoteNumber.size() >= 1 && data.quoteNumber.size() <= 40
+        && data.version is number && data.version >= 1 && data.version <= 999
+        && data.status in ['rascunho', 'enviado', 'aguardando_aprovacao', 'aprovado', 'recusado', 'expirado', 'cancelado']
+        && isValidId(data.clientId)
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 160
+        && data.vehicleBrand is string && data.vehicleBrand.size() >= 1 && data.vehicleBrand.size() <= 80
+        && data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 100
+        && data.selectedAlternative in ['unica', 'A', 'B']
+        && data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 10000000
+        && data.totalPrincipal is number && data.totalPrincipal >= 0 && data.totalPrincipal <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuoteItem(data) {
+      return data.keys().hasAll([
+          'quoteId', 'itemKind', 'alternativeGroup', 'name',
+          'quantity', 'unitPrice', 'totalPrice', 'includedInProductPrice',
+          'selectedByClient', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'quoteId', 'itemKind', 'alternativeGroup', 'sourceId', 'code', 'name',
+          'description', 'brand', 'partType', 'condition', 'quantity', 'unitPrice',
+          'totalPrice', 'includedInProductPrice', 'selectedByClient', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.quoteId)
+        && data.itemKind in ['produto', 'servico', 'opcional']
+        && data.alternativeGroup in ['principal', 'A', 'B', 'opcional']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 10000
+        && data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 10000000
+        && data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 10000000
+        && data.includedInProductPrice is bool
+        && data.selectedByClient is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptString(data, 'sourceId', 128)
+        && isOptString(data, 'code', 60)
+        && isOptString(data, 'description', 800)
+        && isOptString(data, 'brand', 100)
+        && (!('partType' in data) || data.partType in ['original', 'paralelo', 'outro', 'servico'])
+        && (!('condition' in data) || data.condition in ['novo', 'usado', 'recondicionado', 'servico']);
+    }
+
+    function isValidQuoteHistory(data) {
+      return data.keys().hasAll(['quoteId', 'action', 'summary', 'actorUid', 'actorName', 'createdAt'])
+        && data.keys().hasOnly(['quoteId', 'action', 'fromStatus', 'toStatus', 'summary', 'actorUid', 'actorName', 'createdAt'])
+        && isValidId(data.quoteId)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 60
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.createdAt is timestamp
+        && isOptString(data, 'fromStatus', 40)
+        && isOptString(data, 'toStatus', 40);
+    }
+
+    // =========================================================================
+    // Collection Match Blocks
+    // =========================================================================
+
+    // Legacy user credentials/profiles locked down permanently
+    match /users/{userId} {
+      allow read, write: if false;
+    }
+
+    match /companies/{companyId} {
+      allow get: if isValidId(companyId) && companyId == 'vidrovel';
+      allow list: if isBoundedListQuery(50);
+      allow create: if isValidId(companyId) && companyId == 'vidrovel'
+        && isValidCompanySettings(incoming())
+        && isValidOperator(incoming().updatedBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(companyId) && companyId == 'vidrovel'
+        && isValidCompanySettings(incoming())
+        && isValidOperator(incoming().updatedBy)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'segment', 'cnpj', 'cnpjDigits', 'address', 'phone', 'secondaryPhone', 'whatsapp',
+          'website', 'email', 'hours', 'logoDataUrl', 'defaultPaymentMethods',
+          'defaultInstallationTerms', 'defaultWarranty', 'defaultExecutionTime',
+          'defaultCommercialText', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /commercial_templates/{templateId} {
+      allow get: if isValidId(templateId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(templateId) && isValidCommercialTemplate(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(templateId) && isValidCommercialTemplate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'executionTime', 'stockAvailability', 'warranty',
+          'paymentMethods', 'installments', 'validityDays', 'notes',
+          'specialConditions', 'updatedAt'
+        ]);
+      allow delete: if isValidId(templateId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(categoryId) && isValidCategory(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isValidCategory(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'group', 'description', 'sortOrder', 'active', 'updatedAt']);
+      allow delete: if isValidId(categoryId);
+    }
+
+    match /vehicle_brands/{brandId} {
+      allow get: if isValidId(brandId);
+      allow list: if isBoundedListQuery(200);
+      allow create: if isValidId(brandId) && isValidVehicleBrand(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(brandId) && isValidVehicleBrand(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'models', 'sortOrder', 'active', 'updatedAt']);
+      allow delete: if isValidId(brandId);
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(vehicleId) && isValidVehicle(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(vehicleId) && isValidVehicle(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['brand', 'model', 'yearStart', 'yearEnd', 'generation', 'version', 'engine', 'updatedAt']);
+      allow delete: if isValidId(vehicleId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(productId) && isValidProduct(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'internalCode', 'categoryId', 'categoryName', 'categoryGroup',
+          'brand', 'manufacturer', 'description', 'condition', 'partType', 'side',
+          'costPrice', 'salePrice', 'stockQty', 'availability', 'internalNotes',
+          'glassSpecs', 'mirrorSpecs', 'windowMachineSpecs', 'lightingSpecs', 'updatedAt'
+        ])
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow delete: if isValidId(productId);
+    }
+
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(applicationId) && isValidApplication(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/products/$(incoming().productId))
+        && existsAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+      allow update: if isValidId(applicationId) && isValidApplication(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'productCode', 'vehicleLabel', 'notes', 'updatedAt']);
+      allow delete: if isValidId(applicationId);
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(serviceId) && isValidService(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isValidId(serviceId) && isValidService(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'code', 'categoryId', 'categoryName', 'description',
+          'basePrice', 'includedInProductDefault', 'estimatedDuration',
+          'warrantyText', 'relatedCategoryIds', 'allowStandalone',
+          'active', 'internalNotes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(serviceId);
+    }
+
+    match /clients/{clientId} {
+      allow get: if isValidId(clientId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(clientId) && isValidClient(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(clientId) && isValidClient(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'document', 'documentDigits', 'phone', 'whatsapp', 'email', 'address', 'city', 'vehicleBrand', 'vehicleModel', 'vehicleYear', 'notes', 'updatedAt']);
+      allow delete: if isValidId(clientId);
+    }
+
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId);
+      allow list: if isBoundedListQuery(500);
+      allow create: if isValidId(quoteId) && isValidQuote(incoming())
+        && isValidOperator(incoming().createdBy)
+        && incoming().responsibleUid == incoming().createdBy
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/clients/$(incoming().clientId));
+      allow update: if isValidId(quoteId)
+        && isValidQuoteUpdate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().responsibleUid == existing().responsibleUid
+        && incoming().quoteNumber == existing().quoteNumber
+        && incoming().version == existing().version
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(quoteId);
+
+      match /items/{itemId} {
+        allow get: if isValidId(quoteId) && isValidId(itemId);
+        allow list: if isValidId(quoteId) && isBoundedListQuery(500);
+        allow create: if isValidId(quoteId) && isValidId(itemId)
+          && isValidQuoteItem(incoming())
+          && incoming().quoteId == quoteId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/quotes/$(quoteId));
+        allow update: if isValidId(quoteId) && isValidId(itemId)
+          && isValidQuoteItem(incoming())
+          && incoming().quoteId == existing().quoteId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'itemKind', 'alternativeGroup', 'sourceId', 'code', 'name',
+            'description', 'brand', 'partType', 'condition', 'quantity',
+            'unitPrice', 'totalPrice', 'includedInProductPrice',
+            'selectedByClient', 'sortOrder', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/quotes/$(quoteId));
+        allow delete: if isValidId(quoteId) && isValidId(itemId)
+          && exists(/databases/$(database)/documents/quotes/$(quoteId));
+      }
+
+      match /history/{historyId} {
+        allow get: if isValidId(quoteId) && isValidId(historyId);
+        allow list: if isValidId(quoteId) && isBoundedListQuery(500);
+        allow create: if isValidId(quoteId) && isValidId(historyId)
+          && isValidQuoteHistory(incoming())
+          && incoming().quoteId == quoteId
+          && isValidOperator(incoming().actorUid)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/quotes/$(quoteId));
+        allow update: if false;
+        allow delete: if isValidId(quoteId) && isValidId(historyId)
+          && !existsAfter(/databases/$(database)/documents/quotes/$(quoteId));
+      }
+    }
+  }
+}
